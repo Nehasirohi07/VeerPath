@@ -11,8 +11,8 @@ Veterans are routinely offered junior roles because rank and years of service ar
 
 Military rank and years of service never determine civilian seniority on their
 own. Seniority is assessed from demonstrated responsibilities, achievements,
-qualifications and stated preference. The platform explains whether a role is a
-strong fit, a stretch opportunity, or an alternative pathway — and never
+qualifications and stated preference. The platform then explains whether a role
+is a strong fit, a stretch opportunity, or an alternative pathway — and it never
 silently downgrades a candidate.
 
 
