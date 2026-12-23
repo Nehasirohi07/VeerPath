@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"log"
 	"net/http"
+	"time"
 )
 
 const requestIDHeader = "X-Request-ID"
@@ -55,5 +56,37 @@ func withRecover(next http.Handler) http.Handler {
 
 		}()
 		next.ServeHTTP(w, r)
+	})
+}
+
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (r *statusRecorder) WriteHeader(code int) {
+	r.status = code
+	r.ResponseWriter.WriteHeader(code)
+}
+
+func withLogging(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		rec := &statusRecorder{
+			ResponseWriter: w,
+			status:         http.StatusOK,
+		}
+
+		next.ServeHTTP(rec, r)
+
+		reqID := RequestIDFromContext(r.Context())
+		log.Printf(
+			"request method=%s path=%s status=%d duration=%s request_id=%s",
+			r.Method,
+			r.URL.Path,
+			rec.status,
+			time.Since(start),
+			reqID,
+		)
 	})
 }

@@ -17,7 +17,7 @@ func New(cfg config.Config) *App {
 
 	return &App{
 		Config:  cfg,
-		Handler: withRecover(withRequestID(mux)),
+		Handler: withRequestID(withRecover(withLogging(mux))),
 	}
 }
 
