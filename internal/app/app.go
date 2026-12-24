@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/Nehasirohi07/veerpath/internal/config"
+	"github.com/Nehasirohi07/veerpath/internal/veteran"
 )
 
 type App struct {
@@ -15,6 +16,9 @@ func New(cfg config.Config) *App {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", healthHandler)
 
+	repo := veteran.NewMemoryStore()
+	veteranHandler := veteran.NewHandler(repo)
+	veteranHandler.RegisterRoutes(mux)
 	return &App{
 		Config:  cfg,
 		Handler: withRequestID(withRecover(withLogging(mux))),
