@@ -18,6 +18,7 @@ func NewHandler(repo Repository) *Handler {
 func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /veterans", h.Create)
 	mux.HandleFunc("GET /veterans/{id}", h.GetByID)
+	mux.HandleFunc("PATCH /veterans/{id}/consent", h.UpdateConsent)
 }
 
 type createProfileRequest struct {
@@ -79,6 +80,37 @@ func (h *Handler) GetByID(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeError(w, http.StatusInternalServerError, "failed to fetch profile")
+		return
+	}
+
+	writeJSON(w, http.StatusOK, profile)
+}
+
+type updateConsentRequest struct {
+	AIProcessingAllowed bool `json:"ai_processing_allowed"`
+}
+
+func (h *Handler) UpdateConsent(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if id == "" {
+		writeError(w, http.StatusBadRequest, "missing veteran id")
+		return
+	}
+
+	var req updateConsentRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid json payload")
+		return
+	}
+
+	profile, err := h.repo.UpdateConsent(r.Context(), id, req.AIProcessingAllowed, time.Now().UTC())
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			writeError(w, http.StatusNotFound, err.Error())
+			return
+		}
+
+		writeError(w, http.StatusInternalServerError, "failed to update consent")
 		return
 	}
 
