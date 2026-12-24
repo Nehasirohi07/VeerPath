@@ -14,8 +14,7 @@ import (
 func TestAppVeteranRoutesIntegration(t *testing.T) {
 	application := New(config.Config{Port: "8080"})
 
-	body := []byte(`{"id":"vet-app-1","user-id":"user-app-1","service_branch":"ARMY","tarde_code":"SIG-101","years_of_service":12}`)
-
+	body := []byte(`{"id":"vet-app-1","user_id":"user-app-1","service_branch":"ARMY","trade_code":"SIG-101","years_of_service":12}`)
 	req := httptest.NewRequest(http.MethodPost, "/veterans", bytes.NewReader(body))
 	rec := httptest.NewRecorder()
 	application.Handler.ServeHTTP(rec, req)
