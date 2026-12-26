@@ -76,3 +76,50 @@ func TestVeteranHandlerInvalidPayload(t *testing.T) {
 		t.Fatalf("expected 400, got %d", rec.Code)
 	}
 }
+
+func TestVeteranHandlerUpdateConsent(t *testing.T) {
+	mux := newTestMux()
+
+	createBody := []byte(`{"id":"vet-202","user_id":"user-202","service_branch":"ARMY","trade_code":"SIG-202","years_of_service":10}`)
+	createReq := httptest.NewRequest(http.MethodPost, "/veterans", bytes.NewReader(createBody))
+	createRec := httptest.NewRecorder()
+	mux.ServeHTTP(createRec, createReq)
+	if createRec.Code != http.StatusCreated {
+		t.Fatalf("expected 201, got %d: %s", createRec.Code, createRec.Body.String())
+	}
+
+	//Update consent to true.
+
+	patchBody := []byte(`{"ai_processing_allowed":true}`)
+	patchReq := httptest.NewRequest(http.MethodPatch, "/veterans/vet-202/consent", bytes.NewReader(patchBody))
+	patchRec := httptest.NewRecorder()
+	mux.ServeHTTP(patchRec, patchReq)
+	if patchRec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", patchRec.Code, patchRec.Body.String())
+	}
+
+	var updated Profile
+	if err := json.Unmarshal(patchRec.Body.Bytes(), &updated); err != nil {
+		t.Fatalf("unmarshal failed: %v", err)
+	}
+	if !updated.Consent.AIProcessingAllowed {
+		t.Fatal("expected AIProcessingAllowed to be true after update")
+	}
+
+	//Missing veteran should return 404.
+	missingReq := httptest.NewRequest(http.MethodPatch, "/veterans/missing-id/consent", bytes.NewReader(patchBody))
+	missingRec := httptest.NewRecorder()
+	mux.ServeHTTP(missingRec, missingReq)
+	if missingRec.Code != http.StatusNotFound {
+		t.Fatalf("expected 404, got %d", missingRec.Code)
+	}
+
+	//Invalid JSON should return 400.
+	badReq := httptest.NewRequest(http.MethodPatch, "/veterans/vet-202/consent", bytes.NewBufferString(`{bad-json`))
+	badRec := httptest.NewRecorder()
+	mux.ServeHTTP(badRec, badReq)
+	if badRec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400, got %d", badRec.Code)
+	}
+
+}
