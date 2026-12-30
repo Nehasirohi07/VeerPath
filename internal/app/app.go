@@ -3,6 +3,7 @@ package app
 import (
 	"net/http"
 
+	"github.com/Nehasirohi07/veerpath/internal/auth"
 	"github.com/Nehasirohi07/veerpath/internal/config"
 	"github.com/Nehasirohi07/veerpath/internal/veteran"
 )
@@ -19,6 +20,9 @@ func New(cfg config.Config) *App {
 	repo := veteran.NewMemoryStore()
 	veteranHandler := veteran.NewHandler(repo)
 	veteranHandler.RegisterRoutes(mux)
+	authRepo := auth.NewMemoryStore()
+	authHandler := auth.NewHandler(authRepo)
+	authHandler.RegisterRoutes(mux)
 	return &App{
 		Config:  cfg,
 		Handler: withRequestID(withRecover(withLogging(mux))),
