@@ -1,18 +1,28 @@
 package veteran
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"time"
 )
 
+// UserExistsChecker verifies whether a user_id exists before creating a veteran profile.
+type UserExistsChecker func(ctx context.Context, userID string) bool
+
 type Handler struct {
-	repo Repository
+	repo       Repository
+	userExists UserExistsChecker
 }
 
 func NewHandler(repo Repository) *Handler {
 	return &Handler{repo: repo}
+}
+
+func (h *Handler) WithUserExistsChecker(fn UserExistsChecker) *Handler {
+	h.userExists = fn
+	return h
 }
 
 func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
@@ -49,6 +59,11 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		},
 		CreatedAt: now,
 		UpdatedAt: now,
+	}
+
+	if h.userExists != nil && !h.userExists(r.Context(), req.UserID) {
+		writeError(w, http.StatusNotFound, "user not found")
+		return
 	}
 
 	if err := h.repo.Create(r.Context(), profile); err != nil {
