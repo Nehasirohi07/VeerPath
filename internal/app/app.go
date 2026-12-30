@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/Nehasirohi07/veerpath/internal/auth"
@@ -17,15 +18,24 @@ func New(cfg config.Config) *App {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", healthHandler)
 
-	repo := veteran.NewMemoryStore()
-	veteranHandler := veteran.NewHandler(repo)
-	veteranHandler.RegisterRoutes(mux)
 	authRepo := auth.NewMemoryStore()
 	authHandler := auth.NewHandler(authRepo)
 	authHandler.RegisterRoutes(mux)
+
+	veteranRepo := veteran.NewMemoryStore()
+	veteranHandler := veteran.NewHandler(veteranRepo).WithUserExistsChecker(
+		func(ctx context.Context, userID string) bool {
+			_, err := authRepo.GetByID(ctx, userID)
+			return err == nil
+		},
+	)
+	veteranHandler.RegisterRoutes(mux)
+
+	handler := withRequestID(withLogging(withRecover(mux)))
+
 	return &App{
 		Config:  cfg,
-		Handler: withRequestID(withRecover(withLogging(mux))),
+		Handler: handler,
 	}
 }
 
